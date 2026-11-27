@@ -1,0 +1,448 @@
+/* =============================================================================
+   css/style.css — Expense & Budget Visualizer
+   Layout: Flexbox for composition, CSS Grid for the main sections.
+   Theming: CSS custom properties with light default and dark overrides
+   on body[data-theme="dark"].
+   Requirements: 2.2, 6.1, 6.2, 6.3, 9.2, 13.1, 13.2, 13.3, 13.4
+   ============================================================================= */
+
+/* -----------------------------------------------------------------------------
+   1. Design tokens (CSS custom properties)
+   Contrast pairs verified against WCAG AA (Req. 13.2):
+   - text #1b2430 on bg #f5f6f8  ≈ 14.7:1
+   - text #1b2430 on surface #fff ≈ 15.6:1
+   - accent #5b21b6 on surface #fff ≈ 8.2:1
+   - error #b3261e on surface #fff ≈ 6.3:1
+   ----------------------------------------------------------------------------- */
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #eceef2;        /* subtle raised areas (list items) */
+  --text: #1b2430;
+  --text-muted: #4a5568;       /* ≈ 8.0:1 on surface */
+  --border: #c6ccd6;
+  --accent: #5b21b6;           /* violet-800 */
+  --accent-contrast: #ffffff;  /* text on accent ≈ 8.2:1 */
+  --error: #b3261e;
+  --warn-bg: #fff3cd;          /* storage warning banner background */
+  --warn-border: #b58100;
+  --warn-text: #5d4600;        /* ≈ 7.6:1 on warn-bg */
+  --high-spend-border: #c0392b; /* left border for high-spend items (Req. 9.2) */
+  --high-spend-bg: #fdecea;    /* light red tint */
+  --shadow: 0 1px 3px rgba(27, 36, 48, 0.12);
+  --radius: 8px;
+}
+
+/* Dark theme overrides — same variable names (Req. 6.2)
+   - text #e8eaf0 on bg #14181f  ≈ 14.5:1
+   - text #e8eaf0 on surface #1f2530 ≈ 12.3:1
+   - accent #a78bfa on surface #1f2530 ≈ 6.5:1
+   - error #f87171 on surface #1f2530 ≈ 5.6:1
+   - warn-text #ffd54d on warn-bg #3a2f10 ≈ 8.1:1 */
+body[data-theme="dark"] {
+  --bg: #14181f;
+  --surface: #1f2530;
+  --surface-2: #2a3240;
+  --text: #e8eaf0;
+  --text-muted: #b3bccb;      /* ≈ 8.5:1 on surface */
+  --border: #3d4756;
+  --accent: #a78bfa;
+  --accent-contrast: #14181f;
+  --error: #f87171;
+  --warn-bg: #3a2f10;
+  --warn-border: #ffd54d;
+  --warn-text: #ffd54d;
+  --high-spend-border: #ff6b5e;
+  --high-spend-bg: #3d2622;   /* dark red tint */
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+/* -----------------------------------------------------------------------------
+   2. Base / reset
+   ----------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  overflow-x: hidden; /* guards against horizontal overflow at 320px (Req. 6.3) */
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+  background-color: var(--bg);
+  color: var(--text);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* No horizontal overflow from 320px up (Req. 6.3) */
+img,
+canvas {
+  max-width: 100%;
+}
+
+/* -----------------------------------------------------------------------------
+   3. Header — sticky, flex row, prominent balance (Req. 13.3)
+   ----------------------------------------------------------------------------- */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+header h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+/* The balance is the most prominent element (Req. 13.3) */
+#balance-display {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* Theme toggle button */
+#theme-toggle {
+  padding: 0.45rem 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--text);
+  background-color: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+#theme-toggle:hover {
+  border-color: var(--accent);
+}
+
+/* -----------------------------------------------------------------------------
+   4. Main layout — CSS Grid, responsive (Req. 6.1, 6.2, 6.3)
+   Applied to <main>; .main-grid kept as an alias for the same layout.
+   ----------------------------------------------------------------------------- */
+main,
+.main-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(320px, 1fr) minmax(
+      260px,
+      340px
+    );
+  gap: 1.25rem;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 1.25rem;
+  align-items: start;
+}
+
+/* Two-column layout on medium screens */
+@media (max-width: 1024px) {
+  main,
+  .main-grid {
+    grid-template-columns: minmax(260px, 340px) minmax(300px, 1fr);
+  }
+
+  #chart-section {
+    grid-column: 1 / -1; /* chart spans full width below */
+  }
+}
+
+/* Mobile: single column, sections stacked vertically (Req. 6.2) */
+@media (max-width: 600px) {
+  main,
+  .main-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #chart-section {
+    grid-column: auto;
+  }
+
+  #balance-display {
+    font-size: 1.4rem; /* large text, still ≥3:1 contrast, fits narrow viewports */
+  }
+}
+
+/* Every section is a card */
+section {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.25rem;
+  min-width: 0; /* prevents grid blowout / horizontal overflow */
+}
+
+section h2 {
+  margin-top: 0;
+  font-size: 1.1rem;
+}
+
+/* -----------------------------------------------------------------------------
+   5. Form section (Req. 13.1)
+   ----------------------------------------------------------------------------- */
+#transaction-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+#transaction-form label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+#transaction-form input,
+#transaction-form select {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font-size: 1rem;
+  font-family: inherit;
+  color: var(--text);
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: border-color 0.2s ease;
+}
+
+#transaction-form input:focus,
+#transaction-form select:focus {
+  border-color: var(--accent);
+  outline: none; /* replaced by :focus-visible outline below */
+}
+
+/* Primary submit button */
+#transaction-form button[type="submit"] {
+  padding: 0.7rem 1rem;
+  font-size: 1rem;
+  font-weight: 700;
+  font-family: inherit;
+  color: var(--accent-contrast);
+  background-color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: filter 0.2s ease;
+}
+
+#transaction-form button[type="submit"]:hover {
+  filter: brightness(1.1);
+}
+
+/* Form error: red, small, hidden when empty (Req. 13.1) */
+#form-error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--error);
+  min-height: 1.2em;
+}
+
+#form-error:empty {
+  display: none;
+}
+
+/* -----------------------------------------------------------------------------
+   6. Transaction list section (Req. 2.2)
+   ----------------------------------------------------------------------------- */
+#list-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Sort controls — flex row with gap */
+#sort-controls {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+/* Sort buttons styled consistently with the submit button */
+#sort-controls button {
+  padding: 0.45rem 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--accent-contrast);
+  background-color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: filter 0.2s ease;
+}
+
+#sort-controls button:hover {
+  filter: brightness(1.1);
+}
+
+/* Scrollable list (Req. 2.2) */
+#transaction-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+/* Transaction row: name | amount | category | delete.
+   .transaction-item is the class assigned by JS; both selectors target the same elements. */
+.transaction-item,
+#transaction-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+  padding: 0.6rem 0.75rem;
+  background-color: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 4px solid transparent;
+  border-radius: var(--radius);
+}
+
+.tx-name {
+  flex: 1 1 40%;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.tx-amount {
+  flex: 0 1 auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.tx-category {
+  flex: 0 1 auto;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  white-space: nowrap;
+}
+
+/* High-spend highlight (Req. 9.2) */
+.tx-high-spend {
+  border-left: 4px solid var(--high-spend-border) !important;
+  background-color: var(--high-spend-bg) !important;
+}
+
+/* Delete button — subtle, not too prominent */
+.delete-btn {
+  flex: 0 0 auto;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.8rem;
+  font-family: inherit;
+  color: var(--text-muted);
+  background-color: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.delete-btn:hover,
+.delete-btn:focus-visible {
+  color: var(--error);
+  border-color: var(--error);
+}
+
+/* Empty state */
+.tx-empty {
+  justify-content: center !important;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* -----------------------------------------------------------------------------
+   7. Chart section — centered, constrained (Req. 4.x, 6.1)
+   ----------------------------------------------------------------------------- */
+#chart-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+#chart-section .chart-container,
+#chart-section canvas,
+#pie-chart {
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto;
+  aspect-ratio: 1 / 1;
+}
+
+/* -----------------------------------------------------------------------------
+   8. Storage warning banner — dismissible-looking, full width
+   ----------------------------------------------------------------------------- */
+#storage-warning {
+  position: relative;
+  width: 100%;
+  padding: 0.75rem 1.25rem;
+  background-color: var(--warn-bg);
+  color: var(--warn-text);
+  border-bottom: 2px solid var(--warn-border);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* -----------------------------------------------------------------------------
+   9. Focus indicators (Req. 13.4) — visible outline on all interactive elements
+   ----------------------------------------------------------------------------- */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius);
+}
+
+/* Dark theme focus ring: use the brighter accent for visibility */
+body[data-theme="dark"] a:focus-visible,
+body[data-theme="dark"] button:focus-visible,
+body[data-theme="dark"] input:focus-visible,
+body[data-theme="dark"] select:focus-visible {
+  outline-color: #c4b5fd; /* lighter violet, ≈ 8:1 against dark surfaces */
+}
+
+/* Respect users who prefer less motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
